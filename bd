@@ -1,0 +1,137 @@
+CREATE DATABASE IF NOT EXISTS `kv02` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE `kv02`;
+
+-- --------------------------------------------------------
+-- 1. Таблица ролей пользователей
+-- --------------------------------------------------------
+CREATE TABLE `user_role` (
+  `id_role` INT NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(100) NOT NULL,
+  PRIMARY KEY (`id_role`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+-- 2. Таблица пользователей
+-- --------------------------------------------------------
+CREATE TABLE `users` (
+  `id_user` INT NOT NULL AUTO_INCREMENT,
+  `last_name` VARCHAR(100) NOT NULL,
+  `first_name` VARCHAR(100) NOT NULL,
+  `patronymic` VARCHAR(100) DEFAULT NULL,
+  `login` VARCHAR(100) NOT NULL,
+  `password` VARCHAR(100) NOT NULL,
+  `id_role` INT NOT NULL,
+  PRIMARY KEY (`id_user`),
+  UNIQUE KEY `login` (`login`),
+  CONSTRAINT `fk_users_role` FOREIGN KEY (`id_role`) REFERENCES `user_role` (`id_role`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+-- 3. Таблица категорий товаров
+-- --------------------------------------------------------
+CREATE TABLE `category` (
+  `id_category` INT NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(128) NOT NULL,
+  PRIMARY KEY (`id_category`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+-- 4. Таблица производителей
+-- --------------------------------------------------------
+CREATE TABLE `producer` (
+  `id_producer` INT NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(128) NOT NULL,
+  PRIMARY KEY (`id_producer`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+-- 5. Таблица товаров
+-- --------------------------------------------------------
+CREATE TABLE `products` (
+  `id_product` INT NOT NULL AUTO_INCREMENT,
+  `article` VARCHAR(50) NOT NULL,
+  `id_category` INT NOT NULL,
+  `id_producer` INT NOT NULL,
+  `name` VARCHAR(150) NOT NULL,
+  `description` TEXT,
+  `price` DECIMAL(10,2) NOT NULL,
+  `type` VARCHAR(50) DEFAULT NULL,
+  `area` VARCHAR(50) DEFAULT NULL,
+  `address` VARCHAR(255) DEFAULT NULL,
+  `status` VARCHAR(50) DEFAULT NULL,
+  `discount` DECIMAL(5,2) DEFAULT '0.00',
+  `photo` VARCHAR(255) DEFAULT NULL,
+  PRIMARY KEY (`id_product`),
+  UNIQUE KEY `article` (`article`),
+  CONSTRAINT `fk_products_category` FOREIGN KEY (`id_category`) REFERENCES `category` (`id_category`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_products_producer` FOREIGN KEY (`id_producer`) REFERENCES `producer` (`id_producer`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+-- 6. Таблица заказов
+-- --------------------------------------------------------
+CREATE TABLE `orders` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `article` VARCHAR(50) NOT NULL,
+  `client` INT NOT NULL,
+  `product` INT NOT NULL,
+  `status` VARCHAR(100) NOT NULL,
+  `address` VARCHAR(255) NOT NULL,
+  `data_order` DATE NOT NULL,
+  `data_delivery` DATE NOT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `fk_orders_client` FOREIGN KEY (`client`) REFERENCES `users` (`id_user`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_orders_product` FOREIGN KEY (`product`) REFERENCES `products` (`id_product`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+
+-- ========================================================
+-- НАПОЛНЕНИЕ ДАННЫМИ (ЗАПОЛНЕНИЕ ТАБЛИЦ)
+-- ========================================================
+
+-- Данные для таблицы `user_role`
+INSERT INTO `user_role` (`id_role`, `name`) VALUES
+(1, 'Администратор'),
+(2, 'Менеджер'),
+(3, 'Клиент');
+
+-- Данные для таблицы `users`
+INSERT INTO `users` (`id_user`, `last_name`, `first_name`, `patronymic`, `login`, `password`, `id_role`) VALUES
+(1, 'Иванов', 'Иван', 'Иванович', 'us1', '123', 1),
+(2, 'Петров', 'Петр', 'Петрович', 'us2', '123', 2),
+(3, 'Сидоров', 'Алексей', 'Николаевич', 'us3', '123', 3),
+(4, 'Кузнецова', 'Анна', 'Сергеевна', 'us4', '123', 3),
+(5, 'Смирнов', 'Дмитрий', 'Владимирович', 'us5', '123', 3);
+
+-- Данные для таблицы `category`
+INSERT INTO `category` (`id_category`, `name`) VALUES
+(1, 'Ботинки'),
+(2, 'Кроссовки'),
+(3, 'Туфли'),
+(4, 'Сапоги'),
+(5, 'Сандалии');
+
+-- Данные для таблицы `producer`
+INSERT INTO `producer` (`id_producer`, `name`) VALUES
+(1, 'Nike'),
+(2, 'Adidas'),
+(3, 'Ecco'),
+(4, 'Ralf Ringer'),
+(5, 'Rieker');
+
+-- Данные для таблицы `products`
+INSERT INTO `products` (`id_product`, `article`, `id_category`, `id_producer`, `name`, `description`, `price`, `type`, `area`, `address`, `status`, `discount`, `photo`) VALUES
+(1, 'A001', 2, 1, 'Кроссовки Nike Air Max', 'Комфортные спортивные кроссовки с амортизацией.', 12500.00, 'Мужской', '42', 'Склад №1', 'В наличии', 5.00, '1.jpg'),
+(2, 'A002', 2, 2, 'Кроссовки Adidas Ultraboost', 'Беговые кроссовки со стильным дизайном.', 14200.00, 'Унисекс', '41', 'Склад №1', 'В наличии', 0.00, '2.jpg'),
+(3, 'B001', 1, 3, 'Ботинки Ecco Track', 'Кожаные осенние ботинки повышенной прочности.', 16800.00, 'Мужской', '43', 'Склад №2', 'В наличии', 15.00, '3.jpg'),
+(4, 'B002', 3, 4, 'Туфли Ralf Ringer Classic', 'Классические кожаные туфли под костюм.', 7500.00, 'Мужской', '40', 'Склад №1', 'В наличии', 0.00, '4.jpg'),
+(5, 'C001', 4, 5, 'Сапоги Rieker Winter', 'Зимние сапоги с натуральным мехом.', 9300.00, 'Женский', '38', 'Склад №2', 'В наличии', 15.00, '5.jpg'),
+(6, 'C002', 5, 5, 'Сандалии Rieker Summer', 'Легкие летние сандалии на липучках.', 4500.00, 'Женский', '37', 'Склад №1', 'Мало', 0.00, '6.jpg'),
+(7, 'D001', 2, 1, 'Кроссовки Nike Revolution', 'Базовые кроссовки для тренировок в зале.', 5800.00, 'Женский', '39', 'Склад №1', 'В наличии', 20.00, '7.jpg'),
+(8, 'D002', 1, 4, 'Ботинки Ralf Ringer Casual', 'Повседневные замшевые ботинки.', 8900.00, 'Мужской', '42', 'Склад №2', 'В наличии', 0.00, '8.jpg');
+
+-- Данные для таблицы `orders`
+INSERT INTO `orders` (`id`, `article`, `client`, `product`, `status`, `address`, `data_order`, `data_delivery`) VALUES
+(1, 'ORD-2026-001', 3, 1, 'В пути', 'г. Москва, ул. Ленина, д. 10', '2026-05-20', '2026-05-26'),
+(2, 'ORD-2026-002', 4, 4, 'Завершен', 'г. Санкт-Петербург, пр. Мира, д. 5', '2026-05-18', '2026-05-22'),
+(3, 'ORD-2026-003', 5, 5, 'Ожидает оплаты', 'г. Новосибирск, ул. Кирова, д. 12', '2026-05-24', '2026-05-30');
